@@ -255,7 +255,6 @@ def _call_claude(company_name: str, sections: dict[str, str]) -> dict:
     response = client.messages.parse(
         model="claude-opus-4-6",
         max_tokens=4096,
-        thinking={"type": "adaptive"},
         messages=[{"role": "user", "content": prompt}],
         output_format=_build_pydantic_model(),
     )
@@ -265,13 +264,15 @@ def _call_claude(company_name: str, sections: dict[str, str]) -> dict:
         return response.parsed_output.model_dump()
 
     # Fallback: extract JSON from raw text
+    print(f"  [Claude] WARNING: parsed_output is None for {company_name}, falling back to regex")
     raw = response.content[0].text if response.content else ""
     try:
         m = re.search(r"\{.*\}", raw, re.DOTALL)
         if m:
             return json.loads(m.group())
-    except Exception:
-        pass
+    except Exception as e:
+        print(f"  [Claude] WARNING: regex fallback failed for {company_name}: {e}")
+    print(f"  [Claude] WARNING: returning empty extraction for {company_name}")
     return _empty_extraction()
 
 
