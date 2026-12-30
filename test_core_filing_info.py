@@ -8,6 +8,7 @@ Tests cover:
   - database: upsert_filing() correctly stores filing_type in SQLite
 """
 
+import os
 import sqlite3
 import unittest
 from dataclasses import fields
@@ -53,6 +54,7 @@ def _mock_response(form: str, accession: str = "0001234567-26-000001") -> MagicM
 class TestEdgarClientFilingType(unittest.TestCase):
     """Verify that each EDGAR fetch function returns filing_type in every dict."""
 
+    @patch.dict(os.environ, {"EDGAR_CONTACT_EMAIL": "test@example.com"})
     @patch("edgar_client.requests.get")
     def test_get_s1_filings_contains_filing_type(self, mock_get: MagicMock) -> None:
         """get_s1_filings() must return dicts with filing_type == 'S-1'."""
@@ -71,6 +73,7 @@ class TestEdgarClientFilingType(unittest.TestCase):
             self.assertIn("filing_type", filing, "filing_type key missing from S-1 result")
             self.assertEqual(filing["filing_type"], "S-1")
 
+    @patch.dict(os.environ, {"EDGAR_CONTACT_EMAIL": "test@example.com"})
     @patch("edgar_client.requests.get")
     def test_get_s1a_filings_contains_filing_type(self, mock_get: MagicMock) -> None:
         """get_s1a_filings() must return dicts with filing_type == 'S-1/A'."""
@@ -88,6 +91,7 @@ class TestEdgarClientFilingType(unittest.TestCase):
             self.assertIn("filing_type", filing, "filing_type key missing from S-1/A result")
             self.assertEqual(filing["filing_type"], "S-1/A")
 
+    @patch.dict(os.environ, {"EDGAR_CONTACT_EMAIL": "test@example.com"})
     @patch("edgar_client.requests.get")
     def test_get_424b4_filings_contains_filing_type(self, mock_get: MagicMock) -> None:
         """get_424b4_filings() must return dicts with filing_type == '424B4'."""
