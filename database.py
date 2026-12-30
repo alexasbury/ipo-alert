@@ -137,9 +137,16 @@ def upsert_filing(filing_data, db_path: str = DB_PATH) -> str:
         existing_priority_label = existing["document_priority"] or "S-1"
         existing_priority = _PRIORITY.get(existing_priority_label, 0)
 
-        if incoming_priority > existing_priority:
-            # Higher-priority filing arrived — update enrichable fields,
-            # but preserve original filing_date and accession_number.
+        existing_has_placeholders = existing["transfer_agent"] in ("Not found", None, "")
+
+        if incoming_priority > existing_priority or (
+            incoming_priority == existing_priority
+            and existing_has_placeholders
+            and d.get("transfer_agent") not in ("Not found", None, "")
+        ):
+            # Update if: higher-priority filing arrived, OR same priority but
+            # the existing record has placeholder data and incoming has real data.
+            # Always preserve original filing_date and accession_number.
             conn.execute(
                 """
                 UPDATE ipo_filings SET
